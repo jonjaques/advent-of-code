@@ -11,9 +11,9 @@
     "target": "esnext",
     // For nodejs:
     "lib": ["esnext"],
-    "types": ["node"],
+    "types": ["bun"],
     "noEmit": true,
-    // and npm install -D @types/node
+    // and bun add -d @types/bun
 
     // Other Outputs
     "sourceMap": true,

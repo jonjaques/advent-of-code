@@ -1,15 +1,18 @@
 {
   "name": "advent-of-code",
-  "packageManager": "yarn@4.6.0",
+  "packageManager": "bun@1.4.5",
   "devDependencies": {
     "@types/lodash": "^4",
-    "@types/node": "~22",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "@types/bun": "^1.4.5"
   },
   "scripts": {
-    "2401": "node ./2024/day-01/solution.mts",
-    "2425": "node ./2024/day-25/solution.mts",
-    "2501": "node ./2025/day-01/solution.mts",
+    "2401": "bun ./2024/day-01/solution.mts",
+    "2425": "bun ./2024/day-25/solution.mts",
+    "2501": "bun ./2025/day-01/solution.mts",
+    "day": "bun ./scripts/run.mts",
+    "new": "bun ./scripts/new-day.mts",
+    "typecheck": "tsc --noEmit",
     "docker:build": "docker build -t advent-of-code:latest .",
     "docker:run": "docker run --rm -it -v \"$PWD:/workspace\" -w /workspace advent-of-code:latest",
     "lci": "docker run --rm -it -v \"$PWD:/workspace\" -w /workspace advent-of-code:latest lci",

@@ -1,10 +1,9 @@
 FROM mcr.microsoft.com/devcontainers/base:ubuntu-22.04
 
-ENV NVM_DIR=/usr/local/share/nvm
-ENV PROFILE=/etc/profile.d/nvm.sh
 ENV NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
 
 ARG CMAKE_VERSION=3.31.10
+ARG BUN_VERSION=1.4.5
 ARG TARGETARCH
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -15,6 +14,7 @@ RUN apt-get update \
 	ca-certificates \
 	curl \
 	git \
+	unzip \
 	libncursesw5-dev \
 	libreadline-dev \
 	python-is-python3 \
@@ -34,24 +34,10 @@ RUN TARGET_ARCH=${TARGETARCH:-amd64} \
 	&& "/tmp/${CMAKE_INSTALLER}" --skip-license --prefix=/usr/local \
 	&& rm -f "/tmp/${CMAKE_INSTALLER}"
 
-COPY .nvmrc /tmp/.nvmrc
-
-RUN mkdir -p "${NVM_DIR}" /etc/profile.d \
-	&& curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash \
-	&& NODE_VERSION=$(cat /tmp/.nvmrc | tr -d '\r') \
-	&& source "${NVM_DIR}/nvm.sh" \
-	&& nvm install "${NODE_VERSION}" \
-	&& nvm use "${NODE_VERSION}" \
-	&& nvm alias default "${NODE_VERSION}" \
-	&& npm install -g corepack \
-	&& ln -sf "${NVM_DIR}/versions/node/${NODE_VERSION}/bin/node" /usr/local/bin/node \
-	&& ln -sf "${NVM_DIR}/versions/node/${NODE_VERSION}/bin/npm" /usr/local/bin/npm \
-	&& ln -sf "${NVM_DIR}/versions/node/${NODE_VERSION}/bin/npx" /usr/local/bin/npx \
-	&& ln -sf "${NVM_DIR}/versions/node/${NODE_VERSION}/bin/corepack" /usr/local/bin/corepack \
-	&& corepack enable \
-	&& rm -rf /tmp/.nvmrc
-
-RUN if id vscode >/dev/null 2>&1; then chown -R vscode:root "${NVM_DIR}"; fi
+# Install Bun system-wide, pinned to match mise.toml
+ENV BUN_INSTALL=/usr/local
+RUN curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}" \
+	&& bun --version
 
 RUN git clone --branch future https://github.com/justinmeza/lci.git /tmp/lci \
 	&& cd /tmp/lci \
