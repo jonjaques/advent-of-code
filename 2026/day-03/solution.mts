@@ -1,7 +1,7 @@
 import FS from "node:fs";
 import Path from "node:path";
 
-const sampleInput = `
+var sampleInput = `
 #.#.#
 .....
 #.#.#
@@ -9,13 +9,13 @@ const sampleInput = `
 #.#.#
 `.trim();
 
-// const sampleInput = `
-// .#...
-// ....#
-// .....
-// #....
-// ...#.
-// `.trim();
+sampleInput = `
+.#...
+....#
+.....
+#....
+...#.
+`.trim();
 
 const useSample = process.argv.includes("--sample");
 const input = useSample
@@ -30,24 +30,76 @@ console.log("Part 2:", part2(input));
 
 type Matrix = (0 | 1)[][];
 type Vec2 = [number, number];
-type Square = [number, number, number, number];
+type Square = [Vec2, Vec2, Vec2, Vec2];
 
 function part1(input: string) {
   const map = buildMatrix(input);
   const squares: Square[] = [];
+
   for (let y = 0; y < map[0]!.length; y++) {
     // every pair of trees on this row is the potential top of a square
     for (const [x1, x2] of findPairs(map, y)) {
       if (isSquare(map, x1, x2, y)) {
-        squares.push([x1, y, x2, y + (x2 - x1)]);
+        const yBelow = y + (x2 - x1);
+        squares.push([
+          [x1, y],
+          [x2, y],
+          [x2, yBelow],
+          [x1, yBelow],
+        ]);
       }
     }
   }
+
   return squares.length;
 }
 
 function part2(input: string) {
-  return 0;
+  const map = buildMatrix(input);
+  const trees = findTrees(map);
+  const squares: Square[] = [];
+
+  // any two trees can be one side of a square, so try every ordered pair
+  for (const p1 of trees) {
+    for (const p2 of trees) {
+      const square = findRotatedSquare(map, p1, p2);
+      if (square && isSmallestCorner(p1, square)) {
+        squares.push(square);
+      }
+    }
+  }
+
+  return squares.length;
+}
+
+function findRotatedSquare(
+  matrix: Matrix,
+  [x1, y1]: Vec2,
+  [x2, y2]: Vec2,
+): Square | undefined {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  if (dx === 0 && dy === 0) {
+    return undefined;
+  }
+  const p3: Vec2 = [x2 - dy, y2 + dx];
+  const p4: Vec2 = [x1 - dy, y1 + dx];
+  if (isCoordTree(matrix, ...p3) && isCoordTree(matrix, ...p4)) {
+    return [[x1, y1], [x2, y2], p3, p4];
+  }
+  return undefined;
+}
+
+function isSmallestCorner([x, y]: Vec2, square: Square) {
+  return square.every(([cx, cy]) => x < cx || (x === cx && y <= cy));
+}
+
+function findTrees(matrix: Matrix) {
+  const trees: Vec2[] = [];
+  for (let y = 0; y < matrix[0]!.length; y++) {
+    trees.push(...findAdjacent(matrix, y));
+  }
+  return trees;
 }
 
 function isSquare(matrix: Matrix, x1: number, x2: number, y: number) {
@@ -55,13 +107,10 @@ function isSquare(matrix: Matrix, x1: number, x2: number, y: number) {
   return isPair(matrix, x1, x2, y) && isPair(matrix, x1, x2, yBelow);
 }
 
-// a pair is two trees on the same row at x1 and x2
 function isPair(matrix: Matrix, x1: number, x2: number, y: number) {
   return isCoordTree(matrix, x1, y) && isCoordTree(matrix, x2, y);
 }
 
-// every combination of two trees on row y, left to right
-// e.g. trees at x=0, 2, 4 give [0, 2], [0, 4], [2, 4]
 function findPairs(matrix: Matrix, y: number) {
   const trees = findAdjacent(matrix, y);
   const pairs: Vec2[] = [];
